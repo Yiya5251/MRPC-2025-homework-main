@@ -197,14 +197,20 @@ void Quadrotor::operator()(const Quadrotor::InternalState& x,
   }
 
   x_dot = cur_state.v;
-  //请在这里补充完四旋翼飞机的动力学模型，提示：v_dot应该与重力，总推力，外力和空气阻力相关
-  // v_dot = //?????
+  Eigen::Vector3d gravity = -mass_ * g_ * Eigen::Vector3d::UnitZ();  // 重力
+  Eigen::Vector3d thrust_world = thrust * R.transpose() * Eigen::Vector3d::UnitZ();  // 推力在世界坐标系中
+  Eigen::Vector3d drag = -resistance * vnorm;  // 空气阻力
+
+  v_dot = (gravity + thrust_world + external_force_ + drag) / mass_;
 
   acc_ = v_dot;
 
   R_dot = R * omega_vee;
-  //请在这里补充完四旋翼飞机的动力学模型，角速度导数的计算涉及到惯性矩阵J_的逆、力矩、科里奥利力（通过角速度与惯性矩阵和角速度的叉积来计算）和外部力矩等因素。
-  // omega_dot = //??????
+  Eigen::Vector3d J_omega = J_ * cur_state.omega;
+  Eigen::Vector3d coriolis = omega_vee * J_omega;
+
+  Eigen::Vector3d total_torque = moments + external_moment_;
+  omega_dot = J_.inverse() * (total_torque - coriolis);
 
   motor_rpm_dot = (input_ - cur_state.motor_rpm) / motor_time_constant_;
 
