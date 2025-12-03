@@ -327,8 +327,6 @@ terminatePtr=terminatePtr->Father;
   for (int i = front_path.size() - 1; i >= 0; i--) {
     path.push_back(front_path[i]->coord);
   }
-  // 补充起点（原循环会丢失起点）
-  path.push_back(terminatePtr->coord);
 
   return path;
 }
