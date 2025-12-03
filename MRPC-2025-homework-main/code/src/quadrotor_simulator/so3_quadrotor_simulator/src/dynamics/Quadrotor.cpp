@@ -197,17 +197,15 @@ void Quadrotor::operator()(const Quadrotor::InternalState& x,
   }
 
   x_dot = cur_state.v;
-  Eigen::Vector3d gravity(0, 0, -g_);  // 惯性系下重力（z轴向下）
-  Eigen::Vector3d thrust_force = R * Eigen::Vector3d(0, 0, thrust);  // 推力转换到惯性系
-  Eigen::Vector3d drag_force = -resistance * vnorm;  // 空气阻力（与速度方向相反）
-  v_dot = gravity + (thrust_force + external_force_ + drag_force) / mass_;
+  Eigen::Vector3d e3(0, 0, 1); // 世界坐标系向下单位向量
+  Eigen::Vector3d thrust_direction = R.col(2); // 机体z轴在世界坐标系中的方向
+
+  v_dot = -g_ * e3 + (thrust / mass_) * thrust_direction + external_force_ / mass_ - (resistance / mass_) * vnorm;
   acc_ = v_dot;
 
   R_dot = R * omega_vee;
-  Eigen::Vector3d J_omega = J_ * cur_state.omega;
-  Eigen::Vector3d coriolis = cur_state.omega.cross(J_omega);  // 科里奥利力项
-  Eigen::Vector3d total_moments = moments + external_moment_ - coriolis;
-  omega_dot = J_.inverse() * total_moments;
+  Eigen::Vector3d coriolis_term = -cur_state.omega.cross(J_ * cur_state.omega);
+  omega_dot = J_.inverse() * (moments + coriolis_term + external_moment_);
 
   motor_rpm_dot = (input_ - cur_state.motor_rpm) / motor_time_constant_;
 
