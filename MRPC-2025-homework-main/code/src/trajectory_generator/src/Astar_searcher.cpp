@@ -187,31 +187,18 @@ inline void Astarpath::AstarGetSucc(MappingNodePtr currentPtr,
 
 double Astarpath::getHeu(MappingNodePtr node1, MappingNodePtr node2) {
   
-  // 使用切比雪夫距离（适配方形碰撞）+ 轴加权（提升精度）+ tie_breaker
-  double heu;
-  double tie_breaker;
-  
-  // ??? 开始补充
-  // 1. 计算各轴绝对偏差（方形碰撞的核心判定维度）
-  double dx = fabs(node1->coord(0) - node2->coord(0));
-  double dy = fabs(node1->coord(1) - node2->coord(1));
-  double dz = fabs(node1->coord(2) - node2->coord(2));
-  
-  // 2. 轴加权（Z轴高度对碰撞更敏感，加权1.2提升精度）
-  dx *= 1.0;  // X轴（水平）权重
-  dy *= 1.0;  // Y轴（水平）权重
-  dz *= 1.2;  // Z轴（高度）权重
-  
-  // 3. 切比雪夫距离：取加权后各轴偏差的最大值（匹配方形碰撞判定）
-  double chebyshev_dist = max(max(dx, dy), dz);
-  
-  // 4. 低偏置tie_breaker（避免震荡，保证高精度）
-  tie_breaker = 1.005;  // 仅0.5%偏置，不破坏碰撞判定精度
-  
-  // 5. 最终启发值
-  heu = chebyshev_dist * tie_breaker;
-  return heu;
-  
+  // 使用数字距离和一种类型的tie_breaker
+  double dx = node1->coord(0) - node2->coord(0);
+  double dy = node1->coord(1) - node2->coord(1);
+  double dz = node1->coord(2) - node2->coord(2);
+  double euclidean_dist = sqrt(dx*dx + dy*dy + dz*dz);
+
+  // Tie-breaker（打破平局）：添加微小偏置优先扩展更接近目标的节点
+  // 系数建议0.01~0.1，避免破坏可采纳性
+  double tie_breaker = 1.0 + 1e-2; 
+
+  // 最终启发值 = 欧几里得距离 * tie-breaker
+  double heu = euclidean_dist * tie_breaker;
   return heu;
 }
 
